@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mappa elettorale Milano</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1c1c1e;--mute:#6b6b70;--line:#e4e2dc;--acc:#1d4e9e;--soft:#efeee9;--r:10px;
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:380px 1fr;height:100%;height:100dvh}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:3}
+#side .top{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+#side .scroll{overflow:auto;flex:1;min-height:0;padding:4px 18px 24px}
+h1{font-size:17px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:12.5px;margin-top:2px}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.lnk{background:none;border:0;color:var(--mute);font-size:12.5px;cursor:pointer;padding:2px 4px;text-decoration:underline}
+.sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.lab{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600;margin:0 0 6px}
+select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;appearance:auto}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:6px 8px;border-radius:6px;cursor:pointer;color:var(--mute);font-size:13px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+/* ricerca */
+#srch{position:relative;margin-top:12px}
+#q{width:100%;padding:10px 12px 10px 34px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:15px}
+#q:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#srch svg{position:absolute;left:11px;top:12px;color:var(--mute)}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.12);list-style:none;margin:0;padding:4px;z-index:20;max-height:340px;overflow:auto}
+#sug:empty{display:none}
+#sug li{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+#sug li[aria-selected=true],#sug li:hover{background:var(--soft)}
+#sug .s1{flex:1}
+#sug .s2{color:var(--mute);font-size:12.5px;white-space:nowrap}
+#sug .hint{color:var(--mute);font-size:12.5px;cursor:default}
+#smsg{font-size:12.5px;color:var(--mute);margin-top:6px;min-height:0}
+/* legenda */
+.leg{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.leg .it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.leg .sw{height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.08)}
+.leg .n{color:var(--mute);font-size:12px}
+.ref{margin-top:8px;font-size:13px}
+.note{color:var(--mute);font-size:12px;margin:6px 0 0}
+/* dettaglio */
+#det:empty{display:none}
+.dh{font-size:16px;font-weight:650;margin:0 0 2px;letter-spacing:-.01em}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--soft);border-radius:8px;padding:8px 10px}
+.kpi b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;color:var(--mute)}
+.big{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+.big b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.bars{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:128px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{height:10px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:3px}
+.bar .v{text-align:right}
+.bar.sel .nm{font-weight:700}
+.foot{font-size:11.5px;color:var(--mute);line-height:1.5}
+/* mappa */
+#mapw{position:relative;min-width:0}
+#map{position:absolute;inset:0}
+#tip{position:absolute;pointer-events:none;background:rgba(28,28,30,.92);color:#fff;padding:6px 9px;border-radius:7px;font-size:12.5px;z-index:5;display:none;max-width:260px;line-height:1.35}
+#tip b{font-variant-numeric:tabular-nums}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);background:var(--bg);z-index:6}
+.maplibregl-ctrl-attrib{font-size:10.5px}
+/* blocco */
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+#lock input[type=password]{padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:16px;background:#fff}
+#lock button{padding:11px;border:0;border-radius:9px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+#lock button:disabled{opacity:.6}
+/* mobile */
+#tog{display:none}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr;grid-template-rows:1fr}
+  #mapw{grid-row:1;grid-column:1}
+  #side{grid-row:1;grid-column:1;position:fixed;left:0;right:0;bottom:0;height:auto;max-height:46dvh;border-right:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.12);transition:max-height .25s}
+  #side.full{max-height:88dvh}
+  #side .top{padding:10px 14px}
+  #side .scroll{padding:0 14px 20px}
+  #tog{display:block;margin:0 auto 6px;width:44px;height:5px;border-radius:3px;background:#cfcdc6;border:0;cursor:pointer}
+  #tip{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="lock">
+  <form id="lockf">
+    <h1>Mappa elettorale · Milano</h1>
+    <input type="password" id="lockp" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+    <label class="note" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="lockr" checked> Ricorda su questo dispositivo</label>
+    <button type="submit" id="lockb">Entra</button>
+    <p class="note" id="locke" aria-live="polite" style="margin:0"></p>
+  </form>
+</div>
+
+<div id="app">
+  <aside id="side" aria-label="Pannello">
+    <div class="top">
+      <button id="tog" aria-label="Espandi pannello"></button>
+      <div class="row"><h1>Mappa elettorale · Milano</h1><span class="sp"></span><button class="lnk" onclick="esci()">Esci</button></div>
+      <div class="sub" id="sub">Sedi di votazione e sezioni elettorali</div>
+      <div id="srch" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Cerca un indirizzo (es. via Padova 21)" autocomplete="off" aria-autocomplete="list" aria-controls="sug">
+        <ul id="sug" role="listbox"></ul>
+      </div>
+      <div id="smsg" aria-live="polite"></div>
+    </div>
+    <div class="scroll">
+      <div class="sec" id="det" aria-live="polite"></div>
+      <div class="sec">
+        <p class="lab">Elezione</p>
+        <select id="sel-el" aria-label="Elezione"></select>
+        <p class="lab" style="margin-top:12px">Dato sulla mappa</p>
+        <select id="sel-ind" aria-label="Dato"></select>
+        <div class="grid2" style="margin-top:12px">
+          <div><p class="lab">Livello</p><div class="seg" id="seg-lv"><button data-v="sede" aria-pressed="true">Sedi</button><button data-v="sez" aria-pressed="false">Sezioni</button></div></div>
+          <div id="clsbox"><p class="lab">Classi</p><div class="seg" id="seg-cl"><button data-v="q" aria-pressed="true">Quantili</button><button data-v="e" aria-pressed="false">Uguali</button></div></div>
+        </div>
+        <p class="lab" style="margin-top:14px">Legenda</p>
+        <div class="leg" id="leg"></div>
+        <div class="ref" id="ref"></div>
+        <p class="note" id="nota"></p>
+        <p class="lab" style="margin-top:14px">Opacità colori</p>
+        <input type="range" id="op" min="0.15" max="0.95" step="0.05" value="0.7" aria-label="Opacità colori">
+      </div>
+      <div class="sec foot" id="foot"></div>
+    </div>
+  </aside>
+  <div id="mapw"><div id="map" role="region" aria-label="Mappa"></div><div id="tip"></div><div id="load">Caricamento…</div></div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf1=new Intl.NumberFormat('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf0=new Intl.NumberFormat('it-IT');
+const f1=v=>v==null||!isFinite(v)?'–':nf1.format(v);
+const fs=v=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+nf1.format(Math.abs(v));
+
+/* ---------- dati cifrati (schema di scripts/cifra.py) ---------- */
+const CK={aes:null,mac:null};const te=new TextEncoder(),td=new TextDecoder();
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function useKey(raw,check){const sub=crypto.subtle;
+  CK.aes=await sub.importKey('raw',raw.slice(0,32),'AES-GCM',false,['decrypt']);
+  CK.mac=await sub.importKey('raw',raw.slice(32,64),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const b=new Uint8Array(check);return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK.aes,b.slice(12)))==='ok'}
+async function encName(path){const h=new Uint8Array(await crypto.subtle.sign('HMAC',CK.mac,te.encode('f:'+path)));return [...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('')+'.bin'}
+async function getJSON(path){
+  const r=await fetch(`e/${await encName(path)}?v=${VER}`);if(!r.ok)throw new Error('manca '+path);
+  const b=new Uint8Array(await r.arrayBuffer());
+  const gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK.aes,b.slice(12));
+  const st=new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(st).text())}
+let VER='1';
+async function unlock(){
+  let K;try{K=await (await fetch('e/chiave.json?'+Date.now())).json();VER=K.check.slice(0,8).replace(/\W/g,'')}catch(e){$('#locke').textContent='Dati non disponibili al momento.';return new Promise(()=>{})}
+  try{const k=localStorage.getItem('mk');if(k&&await useKey(b64(k),b64(K.check)).catch(()=>false))return}catch(e){}
+  $('#lockp').focus();
+  return new Promise(res=>$('#lockf').addEventListener('submit',async e=>{e.preventDefault();$('#lockb').disabled=true;$('#locke').textContent='Verifico…';
+    const base=await crypto.subtle.importKey('raw',te.encode($('#lockp').value),'PBKDF2',false,['deriveBits']);
+    const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(K.salt),iterations:K.iter},base,512));
+    const ok=await useKey(raw,b64(K.check)).catch(()=>false);$('#lockb').disabled=false;
+    if(!ok){$('#locke').textContent='Password errata.';return}
+    try{if($('#lockr').checked)localStorage.setItem('mk',btoa(String.fromCharCode(...raw)))}catch(e){}
+    $('#lockp').value='';res()}))}
+function esci(){try{localStorage.removeItem('mk')}catch(e){}location.reload()}
+
+/* ---------- stato ---------- */
+let GEO,TER,VIE,CAT,map;const EL={};
+const S={el:null,ind:null,lv:'sede',cl:'q',op:.7,sel:null,hl:new Set()};
+let VAL=new Map(),CLS=null,RANK=new Map();
+
+/* ---------- testo ---------- */
+const MIN=new Set(['dell','dall','nell','sull','all','d','di','del','della','dei','degli','delle','dello','da','dal','dalla','e','ed','la','le','il','lo','al','alla','alle','ai','agli','in','sul','sulla','per','con','tra','fra','a']);
+function title(s){return String(s).toLowerCase().split(/(\s+|-|\/|\.|')/).map((w,i)=>{if(!w.trim()||/^[\s\-\/.']$/.test(w))return w;if(i>0&&MIN.has(w))return w;if(/^[ivxlcdm]+$/.test(w)&&w.length<=4&&!['di','mi','vi','li','civ'].includes(w))return w.toUpperCase();return w[0].toUpperCase()+w.slice(1)}).join('').replace(/\bD'([a-z])/g,(m,c)=>"d'"+c.toUpperCase())}
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const DUG={'v':'via','v.le':'viale','vle':'viale','p.za':'piazza','pza':'piazza','p.zza':'piazza','pzza':'piazza','p.le':'piazzale','ple':'piazzale','c.so':'corso','cso':'corso','l.go':'largo','lgo':'largo','p.ta':'porta','pta':'porta','v.lo':'vicolo','vlo':'vicolo','g.lle':'galleria','str':'strada','alz':'alzaia','p.zale':'piazzale','pzle':'piazzale'};
+const DUGS=new Set(['via','viale','piazza','piazzale','corso','largo','vicolo','galleria','strada','alzaia','ripa','bastioni','piazzetta','passaggio','cavalcavia','vicoletto','sottopassaggio','rotonda','foro','parco','giardino','lungo','cascina','quartiere','villaggio','porta','scalinata','borgo','contrada','circonvallazione','tangenziale','salita','discesa','ponte','vietta']);
+function toks(s){let t=norm(s).replace(/[,;]/g,' ').split(/\s+/).filter(Boolean).map(w=>DUG[w]||w);return t.join(' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean)}
+
+/* ---------- indice indirizzi ---------- */
+let STREETS=[];
+function buildIndex(){
+  STREETS=Object.entries(VIE).map(([cod,v])=>{const civ=new Map();for(const p of v.c.split(',')){const [k,s]=p.split(':');civ.set(k,+s)}
+    const tk=[...new Set([...toks(v.n),...toks(v.a)])];
+    return {cod,nome:title(v.n),tk,ftk:toks(v.n),civ}})}
+function parseQ(q){
+  const m=norm(q).trim().match(/^(.*?)[\s,]+(\d{1,4})\s*(?:\/\s*(\d{1,2})|([a-z])\b|\s+([a-z])\b)?\s*$/);
+  if(!m||!m[1].trim())return {street:q,num:null,bar:''};
+  const bar=m[3]?'/'+(+m[3]):(m[4]||m[5]||'').toUpperCase();
+  return {street:m[1],num:+m[2],bar}}
+function scoreStreet(st,qt){
+  let sc=0,need=0;
+  for(const t of qt){
+    const isD=DUGS.has(t);
+    let best=0;
+    for(const s of st.tk){if(s===t){best=3;break}if(s.startsWith(t)&&t.length>=2)best=Math.max(best,2);else if(t.length>=4&&s.length>=4&&(s.startsWith(t.slice(0,-1))))best=Math.max(best,1)}
+    if(!best){if(isD){sc-=.5;continue}return 0}
+    sc+=best;if(!isD)need++}
+  if(!need)return 0;
+  if(qt.length&&st.ftk[0]===qt[0])sc+=.5;
+  return sc-0.05*st.ftk.length}
+function findStreets(q,lim=8){
+  const qt=toks(q);if(!qt.length)return[];
+  const out=[];for(const st of STREETS){const s=scoreStreet(st,qt);if(s>0)out.push([s,st])}
+  out.sort((a,b)=>b[0]-a[0]||a[1].nome.length-b[1].nome.length);return out.slice(0,lim).map(x=>x[1])}
+function resolveCiv(st,num,bar){
+  if(bar&&st.civ.has(num+bar))return {sez:st.civ.get(num+bar),civ:num+bar,exact:true};
+  if(st.civ.has(String(num)))return {sez:st.civ.get(String(num)),civ:String(num),exact:!bar};
+  for(const [k,s] of st.civ)if(parseInt(k)===num)return {sez:s,civ:k,exact:false};
+  let best=null;for(const [k,s] of st.civ){const n=parseInt(k);if(n%2!==num%2)continue;const d=Math.abs(n-num);if(!best||d<best.d)best={d,sez:s,civ:k}}
+  if(!best)for(const [k,s] of st.civ){const d=Math.abs(parseInt(k)-num);if(!best||d<best.d)best={d,sez:s,civ:k}}
+  return best?{sez:best.sez,civ:best.civ,exact:false,near:true}:null}
+
+/* ---------- calcolo indicatori ---------- */
+function units(){return S.lv==='sede'?Object.entries(TER.sedi).filter(([,d])=>d.poly).map(([id,d])=>[+id,d.sezioni]):Object.entries(TER.sezioni).filter(([,d])=>d.poly).map(([id])=>[+id,[+id]])}
+function sumCols(e,sezs,cols){let t=0;for(const s of sezs){const r=e.voti[s];if(!r)continue;for(const c of cols)t+=r[e._ix[c]]}return t}
+function hasData(e,sezs){return sezs.some(s=>e.voti[s])}
+function valueOf(e,ind,sezs){
+  if(!hasData(e,sezs))return null;
+  const den=ind.den?sumCols(e,sezs,ind.den):1;
+  if(ind.tipo==='conteggio')return sumCols(e,sezs,ind.num);
+  if(!den)return null;
+  if(ind.tipo==='distacco')return (sumCols(e,sezs,ind.num)-sumCols(e,sezs,ind.num2))/den*100;
+  return sumCols(e,sezs,ind.num)/den*100}
+function cityValue(e,ind){return valueOf(e,ind,Object.keys(e.voti))}
+function quant(a,p){const i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo)}
+const decOf=span=>span<12?1:0;
+function niceRound(v,span){const d=decOf(span);const k=10**d;return Math.round(v*k)/k}
+function mix(hex,t){const c=parseInt(hex.slice(1),16),r=c>>16,g=c>>8&255,b=c&255,w=[247,246,242];
+  const f=(x,y)=>Math.round(y+(x-y)*t);let R=f(r,w[0]),G=f(g,w[1]),B=f(b,w[2]);if(t>1){const k=2-t;R=Math.round(r*k);G=Math.round(g*k);B=Math.round(b*k)}
+  return '#'+((1<<24)+(R<<16)+(G<<8)+B).toString(16).slice(1)}
+function classify(ind,vals){
+  const a=vals.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.length)return {cls:[],of:()=>null};
+  if(ind.tipo==='distacco'){
+    const neg=a.filter(v=>v<0),pos=a.filter(v=>v>0);
+    let q1=quant(a,.25),q3=quant(a,.75);
+    if(q1>=0)q1=neg.length?quant(neg,.5):-1;if(q3<=0)q3=pos.length?quant(pos,.5):1;
+    q1=Math.round(q1)||-1;q3=Math.round(q3)||1;
+    const P=ind.pos||'+',N=ind.neg||'−';
+    const cls=[{c:'#08519c',l:`${N} avanti di oltre ${-q1} punti`,t:v=>v<q1},{c:'#6baed6',l:`${N} avanti fino a ${-q1} punti`,t:v=>v>=q1&&v<0},
+      {c:'#fb6a4a',l:`${P} avanti fino a ${q3} punti`,t:v=>v>0&&v<=q3},{c:'#a50f15',l:`${P} avanti di oltre ${q3} punti`,t:v=>v>q3}];
+    if(a.includes(0))cls.splice(2,0,{c:'#bdbdbd',l:'Parità',t:v=>v===0});
+    return finish(cls,a)}
+  const lo=a[0],hi=a[a.length-1],span=hi-lo;let br=[];
+  if(S.cl==='q')br=[.2,.4,.6,.8].map(p=>niceRound(quant(a,p),span));else br=[1,2,3,4].map(i=>niceRound(lo+span*i/5,span));
+  br=[...new Set(br)].filter(b=>b>lo&&b<=hi);
+  const base=ind.colore||'#1d4e9e',n=br.length+1;
+  const fmt=ind.tipo==='conteggio'||decOf(span)===0?(v=>nf0.format(v)):f1;
+  const cls=[];for(let i=0;i<n;i++){const a1=i?br[i-1]:null,b1=i<br.length?br[i]:null;
+    cls.push({c:mix(base,[.16,.34,.55,.78,1][i+5-n]),l:a1==null?`meno di ${fmt(b1)}`:b1==null?`${fmt(a1)} e oltre`:`da ${fmt(a1)} a ${fmt(b1)}`,t:v=>(a1==null||v>=a1)&&(b1==null||v<b1)})}
+  return finish(cls,a)}
+function finish(cls,a){cls.forEach(c=>c.n=a.filter(c.t).length);return {cls,of:v=>v==null?null:(cls.find(c=>c.t(v))||{}).c||null}}
+
+/* ---------- mappa ---------- */
+const BOUNDS=[[9.035,45.385],[9.285,45.538]];
+function firstSymbol(){return map.getStyle().layers.find(l=>l.type==='symbol')?.id}
+function initMap(){
+  map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',bounds:BOUNDS,fitBoundsOptions:{padding:innerWidth<=760?{top:20,left:10,right:10,bottom:innerHeight*.46}:20},
+    maxBounds:[[8.85,45.30],[9.47,45.62]],minZoom:10,maxZoom:18,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+  return new Promise(res=>map.on('load',()=>{
+    map.addSource('sez',{type:'geojson',data:GEO.sezioni,promoteId:'sez'});
+    map.addSource('sedi',{type:'geojson',data:GEO.sedi,promoteId:'sede'});
+    map.addSource('pin',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    const b=firstSymbol();
+    const fillPaint=()=>({'fill-color':['to-color',['coalesce',['feature-state','c'],'#dedcd5']],'fill-opacity':S.op});
+    map.addLayer({id:'sez-fill',type:'fill',source:'sez',paint:fillPaint(),layout:{visibility:'none'}},b);
+    map.addLayer({id:'sedi-fill',type:'fill',source:'sedi',paint:fillPaint()},b);
+    map.addLayer({id:'sez-line',type:'line',source:'sez',paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,.3,14,.8,17,1.4],'line-opacity':.9}},b);
+    map.addLayer({id:'sedi-line',type:'line',source:'sedi',paint:{'line-color':'#26262a','line-width':['interpolate',['linear'],['zoom'],11,.6,14,1.4,17,2.2],'line-opacity':.8}},b);
+    map.addLayer({id:'sez-hl',type:'line',source:'sez',paint:{'line-color':'#ff9f0a','line-width':3,'line-opacity':['case',['boolean',['feature-state','hl'],false],1,0]}});
+    map.addLayer({id:'hover',type:'line',source:'sedi',paint:{'line-color':'#111','line-width':2.5,'line-opacity':['case',['boolean',['feature-state','hov'],false],.9,0]}});
+    map.addLayer({id:'hover-sez',type:'line',source:'sez',paint:{'line-color':'#111','line-width':2.5,'line-opacity':['case',['boolean',['feature-state','hov'],false],.9,0]}});
+    map.addLayer({id:'sel-sede',type:'line',source:'sedi',paint:{'line-color':'#000','line-width':3.5,'line-opacity':['case',['boolean',['feature-state','sel'],false],1,0]}});
+    map.addLayer({id:'sel-sez',type:'line',source:'sez',paint:{'line-color':'#000','line-width':2.5,'line-dasharray':[2,1],'line-opacity':['case',['boolean',['feature-state','sel'],false],1,0]}});
+    map.addLayer({id:'pin-c',type:'circle',source:'pin',paint:{'circle-radius':8,'circle-color':'#ff3b30','circle-stroke-color':'#fff','circle-stroke-width':3}});
+    hookMap();res()}))}
+let hov=null;
+function hookMap(){
+  const tip=$('#tip');
+  const layers=()=>[S.lv==='sede'?'sedi-fill':'sez-fill'];
+  map.on('mousemove',e=>{
+    const f=map.queryRenderedFeatures(e.point,{layers:layers()})[0];
+    const src=S.lv==='sede'?'sedi':'sez';
+    if(hov&&(!f||hov.id!==f.id||hov.src!==src)){map.setFeatureState({source:hov.src,id:hov.id},{hov:false});hov=null}
+    if(!f){tip.style.display='none';map.getCanvas().style.cursor='';return}
+    if(!hov){hov={src,id:f.id};map.setFeatureState({source:src,id:f.id},{hov:true})}
+    map.getCanvas().style.cursor='pointer';
+    const v=VAL.get(f.id),ind=curInd();
+    const name=S.lv==='sede'?title(TER.sedi[f.id].nome):`Sezione ${f.id}`;
+    const sub=S.lv==='sede'?`${TER.sedi[f.id].sezioni.length} sezioni`:title(TER.sedi[TER.sezioni[f.id].sede].nome);
+    tip.innerHTML=`<div>${esc(name)}</div><div style="opacity:.75;font-size:11.5px">${esc(sub)}</div><div style="margin-top:3px">${esc(ind.label)}: <b>${fmtVal(ind,v)}</b></div>`;
+    const r=$('#mapw').getBoundingClientRect();let x=e.point.x+14,y=e.point.y+14;
+    tip.style.display='block';if(x+tip.offsetWidth>r.width-8)x=e.point.x-tip.offsetWidth-14;if(y+tip.offsetHeight>r.height-8)y=e.point.y-tip.offsetHeight-14;
+    tip.style.left=x+'px';tip.style.top=y+'px'});
+  map.on('mouseout',()=>{tip.style.display='none';if(hov){map.setFeatureState({source:hov.src,id:hov.id},{hov:false});hov=null}});
+  map.on('click',e=>{
+    const f=map.queryRenderedFeatures(e.point,{layers:layers()})[0];
+    if(!f){select(null);return}
+    if(S.lv==='sede')select({sede:f.id});else select({sez:f.id})});
+}
+function fmtVal(ind,v){if(v==null)return 'n.d.';return ind.tipo==='distacco'?fs(v)+' punti':ind.tipo==='conteggio'?nf0.format(v):f1(v)+'%'}
+
+/* ---------- disegno ---------- */
+function curEl(){return EL[S.el]}
+function curInd(){return curEl().indicatori.find(i=>i.id===S.ind)}
+function paint(){
+  const e=curEl(),ind=curInd();VAL=new Map();
+  const us=units();for(const [id,sezs] of us)VAL.set(id,valueOf(e,ind,sezs));
+  CLS=classify(ind,[...VAL.values()]);
+  const src=S.lv==='sede'?'sedi':'sez';
+  for(const [id] of us)map.setFeatureState({source:src,id},{c:CLS.of(VAL.get(id))});
+  map.setLayoutProperty('sedi-fill','visibility',S.lv==='sede'?'visible':'none');
+  map.setLayoutProperty('sez-fill','visibility',S.lv==='sez'?'visible':'none');
+  const sorted=[...VAL.entries()].filter(([,v])=>v!=null).sort((a,b)=>b[1]-a[1]);RANK=new Map(sorted.map(([id],i)=>[id,i+1]));RANK.n=sorted.length;
+  legend(e,ind);detail();hash()}
+function legend(e,ind){
+  $('#leg').innerHTML=CLS.cls.map(c=>`<div class="it"><span class="sw" style="background:${c.c}"></span><span>${esc(c.l)}</span><span class="n">${c.n}</span></div>`).join('');
+  const nd=[...VAL.values()].filter(v=>v==null).length;
+  if(nd)$('#leg').insertAdjacentHTML('beforeend',`<div class="it"><span class="sw" style="background:#dedcd5"></span><span>Nessun dato</span><span class="n">${nd}</span></div>`);
+  const cv=cityValue(e,ind);
+  $('#ref').innerHTML=`Tutta Milano: <b>${fmtVal(ind,cv)}</b> · ${S.lv==='sede'?'sedi':'sezioni'} colorate: ${RANK.n}`;
+  $('#nota').textContent=[ind.nota,ind.tipo!=='distacco'&&S.cl==='q'?'Classi per quantili: ogni colore raccoglie circa lo stesso numero di '+(S.lv==='sede'?'sedi.':'sezioni.'):'',ind.tipo==='distacco'?'Soglie: quartili arrotondati, con lo zero al centro.':''].filter(Boolean).join(' ');
+  $('#clsbox').style.visibility=ind.tipo==='distacco'?'hidden':'visible'}
+
+/* ---------- selezione e dettaglio ---------- */
+function setSel(on){if(!S.sel)return;if(S.sel.sede)map.setFeatureState({source:'sedi',id:S.sel.sede},{sel:on});if(S.sel.sez&&TER.sezioni[S.sel.sez]?.poly)map.setFeatureState({source:'sez',id:S.sel.sez},{sel:on})}
+function setHL(ids){for(const id of S.hl)map.setFeatureState({source:'sez',id},{hl:false});S.hl=new Set(ids);for(const id of S.hl)if(TER.sezioni[id]?.poly)map.setFeatureState({source:'sez',id},{hl:true})}
+function select(o){setSel(false);if(o&&o.sez&&!o.sede)o.sede=TER.sezioni[o.sez].sede;S.sel=o;setSel(true);detail();hash()}
+function aggr(e,sezs){const out={};for(const c of e.colonne)out[c]=sumCols(e,sezs,[c]);return out}
+function detail(){
+  const box=$('#det');if(!S.sel){box.innerHTML='';return}
+  const e=curEl(),ind=curInd(),sd=TER.sedi[S.sel.sede],isSez=!!S.sel.sez&&S.lv==='sez'||(!!S.sel.sez&&S.sel.focusSez);
+  const sezs=isSez?[S.sel.sez]:sd.sezioni;
+  const muni=[...new Set(sezs.map(s=>TER.sezioni[s].mun))].join(' / '),cam=[...new Set(sezs.map(s=>'U0'+TER.sezioni[s].cam))].join(' / '),sen=[...new Set(sezs.map(s=>'U0'+TER.sezioni[s].sen))].join(' / ');
+  const a=aggr(e,sezs),has=hasData(e,sezs);
+  const v=valueOf(e,ind,sezs),uid=isSez?S.sel.sez:S.sel.sede,rk=(S.lv==='sede')===!isSez?RANK.get(uid):null;
+  let h=`<p class="lab">${isSez?'Sezione elettorale':'Sede di votazione'}</p>
+  <div class="dh">${isSez?'Sezione '+S.sel.sez:esc(title(sd.nome))}</div>
+  <div class="sub">${isSez?esc(title(sd.nome))+' · ':''}Municipio ${muni} · Collegio Camera ${cam} · Senato ${sen}</div>
+  <div class="chips">${isSez?`<button class="chip" data-sede="${S.sel.sede}">← Tutta la sede (${sd.sezioni.length} sezioni)</button>`:''}${sd.sezioni.map(s=>`<button class="chip ${isSez&&s===S.sel.sez?'on':''}" data-sez="${s}" title="${TER.sezioni[s].poly?'':'Seggio speciale, senza territorio'}">${s}${TER.sezioni[s].poly?'':'*'}</button>`).join('')}</div>`;
+  if(S.sel.addr)h+=`<p class="note">📍 ${esc(S.sel.addr)}</p>`;
+  if(!has){box.innerHTML=h+`<p class="note">Nessun dato per questa elezione.</p>`;bindDet();return}
+  if('ELETTORI' in e._ix)h+=`<div class="kpis"><div class="kpi"><b>${nf0.format(a.ELETTORI||0)}</b><span>Elettori</span></div><div class="kpi"><b>${nf0.format(a.VOTANTI||0)}</b><span>Votanti</span></div><div class="kpi"><b>${a.ELETTORI?f1(a.VOTANTI/a.ELETTORI*100)+'%':'–'}</b><span>Affluenza</span></div></div>`;
+  h+=`<div class="big"><div class="sub" style="margin:0 0 2px">${esc(ind.label)}</div><b>${fmtVal(ind,v)}</b>
+  <div class="sub">Milano: ${fmtVal(ind,cityValue(e,ind))}${rk?` · ${rk}ª su ${RANK.n} ${isSez?'sezioni':'sedi'}`:''}</div></div>`;
+  const B=e.barre;if(B&&a[B.den]){
+    const D=a[B.den],L=B.voci.map(l=>({...l,v:a[l.k],p:a[l.k]/D*100})).sort((x,y)=>y.v-x.v).slice(0,B.max||99),mx=L[0].p||1;
+    h+=`<p class="lab" style="margin-top:14px">${esc(B.titolo)} · ${nf0.format(D)} ${esc(B.unita||'')}</p><div class="bars">${L.map(l=>`<div class="bar ${ind.num&&ind.num.length===1&&ind.num[0]===l.k?'sel':''}" title="${nf0.format(l.v)} voti"><span class="nm">${esc(l.nome)}</span><span class="tr"><i style="width:${l.p/mx*100}%;background:${l.colore}"></i></span><span class="v">${f1(l.p)}</span></div>`).join('')}</div>${B.max&&B.voci.length>B.max?`<p class="note">Primi ${B.max} candidati su ${B.voci.length}; valori in % sul totale.</p>`:''}`;
+    const co=e.indicatori.filter(i=>i.gruppo==='Coalizioni');
+    if(co.length)h+=`<p class="lab" style="margin-top:14px">Coalizioni</p><div class="bars">${co.map(i=>{const p=valueOf(e,i,sezs);return `<div class="bar"><span class="nm">${esc(i.label)}</span><span class="tr"><i style="width:${p}%;background:${i.colore}"></i></span><span class="v">${f1(p)}</span></div>`}).join('')}</div>`}
+  if(sezs.some(s=>!TER.sezioni[s].poly))h+=`<p class="note">* Seggio speciale (ospedale, carcere…): non ha territorio sulla mappa, ma i suoi voti sono sommati alla sede.</p>`;
+  box.innerHTML=h;bindDet()}
+function bindDet(){
+  $('#det').querySelectorAll('[data-sez]').forEach(b=>b.onclick=()=>{const s=+b.dataset.sez;select({sez:s,focusSez:true,addr:null});if(TER.sezioni[s].poly)zoomTo('sez',s)});
+  $('#det').querySelectorAll('[data-sede]').forEach(b=>b.onclick=()=>{select({sede:+b.dataset.sede});zoomTo('sedi',+b.dataset.sede)})}
+function bbox(geom){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const w=c=>{if(typeof c[0]==='number'){x0=Math.min(x0,c[0]);y0=Math.min(y0,c[1]);x1=Math.max(x1,c[0]);y1=Math.max(y1,c[1])}else c.forEach(w)};w(geom.coordinates);return [[x0,y0],[x1,y1]]}
+const FIDX={};
+function feat(src,id){if(!FIDX[src]){FIDX[src]=new Map();(src==='sez'?GEO.sezioni:GEO.sedi).features.forEach(f=>FIDX[src].set(f.id,f))}return FIDX[src].get(id)}
+function pad(){return innerWidth<=760?{top:40,left:30,right:30,bottom:innerHeight*.5}:{top:60,left:60,right:60,bottom:60}}
+function zoomTo(src,id,extra){const f=feat(src,id);if(!f)return;let b=bbox(f.geometry);if(extra)b=[[Math.min(b[0][0],extra[0]),Math.min(b[0][1],extra[1])],[Math.max(b[1][0],extra[0]),Math.max(b[1][1],extra[1])]];map.fitBounds(b,{padding:pad(),maxZoom:16.5,duration:700})}
+
+/* ---------- ricerca ---------- */
+function pip(pt,geom){const polys=geom.type==='Polygon'?[geom.coordinates]:geom.coordinates;
+  for(const poly of polys){let ins=false;for(const ring of poly){for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)ins=!ins}}if(ins)return true}return false}
+function sezAt(pt){for(const f of GEO.sezioni.features)if(pip(pt,f.geometry))return f.id;return null}
+let SUG=[],sugI=-1,sTimer;
+function renderSug(){const ul=$('#sug');$('#srch').setAttribute('aria-expanded',SUG.length?'true':'false');
+  ul.innerHTML=SUG.map((s,i)=>s.hint?`<li class="hint" role="option">${esc(s.hint)}</li>`:`<li role="option" data-i="${i}" aria-selected="${i===sugI}"><span class="s1">${esc(s.label)}</span><span class="s2">${esc(s.right||'')}</span></li>`).join('');
+  ul.querySelectorAll('li[data-i]').forEach(li=>li.onmousedown=ev=>{ev.preventDefault();pick(SUG[+li.dataset.i])})}
+function suggest(){
+  const q=$('#q').value;sugI=-1;if(q.trim().length<2){SUG=[];renderSug();return}
+  const p=parseQ(q);let sts=findStreets(p.street);let num=p.num,bar=p.bar;
+  if(!sts.length&&p.num!=null){sts=findStreets(q);num=null;bar=''}
+  SUG=[];
+  for(const st of sts){
+    if(num!=null){const r=resolveCiv(st,num,bar);if(r)SUG.push({label:`${st.nome} ${num}${bar}`,right:`sez. ${r.sez}`+(r.exact?'':' ≈'),st,num,bar,r})}
+    else{const sz=[...new Set(st.civ.values())];SUG.push({label:st.nome,right:sz.length===1?`sez. ${sz[0]}`:`${sz.length} sezioni`,st})}}
+  if(!SUG.length)SUG=[{hint:'Nessuna via dello stradario: premi Invio per cercare la posizione su OpenStreetMap'}];
+  renderSug()}
+async function geocode(params){
+  const u=new URL('https://nominatim.openstreetmap.org/search');
+  Object.entries({format:'jsonv2',limit:1,countrycodes:'it',viewbox:'9.03,45.54,9.29,45.38',bounded:1,'accept-language':'it',...params}).forEach(([k,v])=>u.searchParams.set(k,v));
+  try{const r=await fetch(u);const j=await r.json();return j[0]?[+j[0].lon,+j[0].lat]:null}catch(e){return null}}
+function setPin(pt){map.getSource('pin').setData({type:'FeatureCollection',features:pt?[{type:'Feature',geometry:{type:'Point',coordinates:pt},properties:{}}]:[]})}
+async function pick(s){
+  $('#sug').innerHTML='';SUG=[];$('#srch').setAttribute('aria-expanded','false');
+  if(!s||s.hint)return;
+  if(s.num==null){ // via intera: evidenzia tutte le sue sezioni
+    const sz=[...new Set(s.st.civ.values())];setHL(sz);setPin(null);
+    $('#q').value=s.st.nome+' ';$('#q').focus();
+    $('#smsg').textContent=`${s.st.nome}: civici in ${sz.length} ${sz.length===1?'sezione':'sezioni'} (bordo arancione). Aggiungi il numero civico.`;
+    const fs=sz.map(id=>feat('sez',id)).filter(Boolean);if(fs.length){let b=[[1e9,1e9],[-1e9,-1e9]];fs.forEach(f=>{const x=bbox(f.geometry);b=[[Math.min(b[0][0],x[0][0]),Math.min(b[0][1],x[0][1])],[Math.max(b[1][0],x[1][0]),Math.max(b[1][1],x[1][1])]]});map.fitBounds(b,{padding:pad(),maxZoom:16,duration:700})}
+    return}
+  const r=s.r,addr=`${s.st.nome} ${s.num}${s.bar}`;setHL([]);
+  $('#q').value=addr;$('#q').blur();
+  $('#smsg').textContent=r.exact?`${addr} → sezione ${r.sez} (stradario ufficiale 2022)`:r.near?`Civico ${s.num}${s.bar} non presente nello stradario: uso il più vicino, ${r.civ} → sezione ${r.sez}`:`${addr} → sezione ${r.sez} (civico ${r.civ} nello stradario)`;
+  select({sez:r.sez,sede:TER.sezioni[r.sez].sede,focusSez:true,addr:addr+' · sezione '+r.sez});
+  setPin(null);zoomTo('sez',r.sez);if(innerWidth<=760)$('#side').classList.remove('full');
+  const pt=await geocode({street:`${s.num} ${s.st.nome}`,city:'Milano'});
+  if(pt){setPin(pt);zoomTo('sez',r.sez,pt)}}
+async function freeSearch(){
+  const q=$('#q').value.trim();if(!q)return;$('#smsg').textContent='Cerco su OpenStreetMap…';
+  const pt=await geocode({q:q+', Milano'});
+  if(!pt){$('#smsg').textContent='Indirizzo non trovato.';return}
+  const sz=sezAt(pt);setPin(pt);setHL([]);
+  if(sz==null){$('#smsg').textContent='Posizione trovata, ma fuori dalle sezioni di Milano.';map.flyTo({center:pt,zoom:15});return}
+  $('#smsg').textContent=`Posizione da OpenStreetMap → sezione ${sz} (stimata dalla mappa, non dallo stradario)`;
+  select({sez:sz,sede:TER.sezioni[sz].sede,focusSez:true,addr:q+' · sezione '+sz+' (stimata)'});zoomTo('sez',sz,pt)}
+function hookSearch(){
+  const q=$('#q');
+  q.addEventListener('input',()=>{clearTimeout(sTimer);sTimer=setTimeout(suggest,90)});
+  q.addEventListener('keydown',e=>{const n=SUG.filter(s=>!s.hint).length;
+    if(e.key==='ArrowDown'&&n){e.preventDefault();sugI=(sugI+1)%n;renderSug()}
+    else if(e.key==='ArrowUp'&&n){e.preventDefault();sugI=(sugI-1+n)%n;renderSug()}
+    else if(e.key==='Enter'){e.preventDefault();clearTimeout(sTimer);if(!SUG.length)suggest();const real=SUG.filter(s=>!s.hint);if(real.length)pick(real[Math.max(sugI,0)]);else freeSearch()}
+    else if(e.key==='Escape'){SUG=[];renderSug()}});
+  q.addEventListener('blur',()=>setTimeout(()=>{SUG=[];renderSug()},150));
+  q.addEventListener('search',()=>{if(!q.value){setPin(null);setHL([]);$('#smsg').textContent=''}})}
+
+/* ---------- controlli ---------- */
+function fillInd(){const e=curEl();const g={};e.indicatori.forEach(i=>(g[i.gruppo]||=[]).push(i));
+  $('#sel-ind').innerHTML=Object.entries(g).map(([k,a])=>`<optgroup label="${esc(k)}">${a.map(i=>`<option value="${i.id}">${esc(i.label)}</option>`).join('')}</optgroup>`).join('');
+  if(!e.indicatori.some(i=>i.id===S.ind))S.ind=e.predefinito||e.indicatori[0].id;$('#sel-ind').value=S.ind}
+async function loadEl(id){if(!EL[id]){const e=await getJSON(`data/elezioni/${id}.json`);e._ix=Object.fromEntries(e.colonne.map((c,i)=>[c,i]));EL[id]=e}S.el=id;fillInd();
+  const e=curEl();$('#sub').textContent=e.descrizione;
+  $('#foot').innerHTML=`<b>Fonti.</b> Voti: ${esc(e.fonte)}. Sezioni: poligoni ricostruiti dai civici dello stradario elettorale ${esc(e.geografia)} (Comune di Milano) con coordinate ANNCSU; i confini nelle aree poco abitate sono indicativi. Sedi: unione delle sezioni che votano nello stesso edificio. Ricerca: stradario ufficiale; la posizione del civico viene da OpenStreetMap (Nominatim).${e.nota_geo?' '+esc(e.nota_geo):''}`}
+function seg(id,key,cb){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb()})}
+function hash(){const h=new URLSearchParams({e:S.el,d:S.ind,l:S.lv,c:S.cl});if(S.sel)S.sel.sez&&S.sel.focusSez?h.set('sez',S.sel.sez):h.set('sede',S.sel.sede);history.replaceState(null,'','#'+h)}
+function readHash(){const h=new URLSearchParams(location.hash.slice(1));return {e:h.get('e'),d:h.get('d'),l:h.get('l'),c:h.get('c'),sede:+h.get('sede')||null,sez:+h.get('sez')||null}}
+
+async function main(){
+  await unlock();$('#lock').remove();
+  [GEO,TER,VIE,CAT]=await Promise.all(['data/geo.json','data/territorio.json','data/indirizzi.json','data/catalogo.json'].map(getJSON));
+  buildIndex();
+  const H=readHash();
+  $('#sel-el').innerHTML=CAT.map(c=>`<option value="${c.id}">${esc(c.titolo)}</option>`).join('');
+  const el=CAT.some(c=>c.id===H.e)?H.e:CAT[0].id;$('#sel-el').value=el;
+  if(H.d)S.ind=H.d;if(H.l==='sez'||H.l==='sede')S.lv=H.l;if(H.c==='e'||H.c==='q')S.cl=H.c;
+  ['#seg-lv','#seg-cl'].forEach((id,i)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(i?S.cl:S.lv))));
+  await Promise.all([loadEl(el),initMap()]);
+  $('#load').remove();
+  paint();
+  if(H.sez&&TER.sezioni[H.sez])select({sez:H.sez,focusSez:true});else if(H.sede&&TER.sedi[H.sede])select({sede:H.sede});
+  $('#sel-el').onchange=async e=>{await loadEl(e.target.value);paint()};
+  $('#sel-ind').onchange=e=>{S.ind=e.target.value;paint()};
+  seg('#seg-lv','lv',()=>{if(S.sel&&S.lv==='sede')S.sel.focusSez=false;paint();setSel(true)});
+  seg('#seg-cl','cl',paint);
+  $('#op').oninput=e=>{S.op=+e.target.value;['sedi-fill','sez-fill'].forEach(l=>map.setPaintProperty(l,'fill-opacity',S.op))};
+  $('#tog').onclick=()=>$('#side').classList.toggle('full');
+  hookSearch()}
+main().catch(e=>{console.error(e);const l=$('#load');if(l)l.textContent='Errore nel caricamento dei dati: '+e.message});
+</script>
+</body>
+</html>
