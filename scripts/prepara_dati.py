@@ -217,8 +217,112 @@ def regionali2023_pref_fdi():
                                 "colore": "#1d4e9e" if code[c] == "FORTE" else "#8fa9d4"} for c in order]}}
 
 
+def nome_pers(c):
+    acc = dict(zip("aeiou", "àèìòù"))
+    out = []
+    for w in c.split():
+        w = w.capitalize()
+        if w.endswith("'") and len(w) > 1 and w[-2].lower() in acc:
+            w = w[:-2] + acc[w[-2].lower()]
+        out.append(w)
+    return " ".join(out)
+
+
+def candidati(fname, eid, titolo, data, descr, first_cand_col, coalizioni, nota=None, pred=None, distacco=None):
+    """Elezione con voti a candidati (uninominali, presidente): voti assoluti e % sui validi."""
+    v = pd.read_csv(os.path.join(SRC, fname), sep=";")
+    assert not v.Sezione.duplicated().any()
+    cand = list(v.columns[list(v.columns).index(first_cand_col):])
+    assert (v[cand].sum(axis=1) == v.Validi).all()
+    code = {}
+    for c in cand:
+        k = re.sub(r"[^A-Z]", "", c.split()[0].upper())[:10]
+        while k in code.values():
+            k += "_"
+        code[c] = k
+    cols = ["ELETTORI", "VOTANTI", "VALIDI", "NONVALIDI"] + [code[c] for c in cand]
+    src = {"ELETTORI": "Elettori", "VOTANTI": "Votanti", "VALIDI": "Validi", "NONVALIDI": "Non validi", **{code[c]: c for c in cand}}
+    rows = {str(int(r.Sezione)): [int(r[src[c]]) for c in cols] for _, r in v.iterrows()}
+    order = v[cand].sum().sort_values(ascending=False).index
+    col = lambda c: coalizioni.get(c, ("", "#8f8f8f"))
+    lab = lambda c: nome_pers(c) + (f" ({col(c)[0]})" if col(c)[0] else "")
+    ind = [{"id": "AFF", "gruppo": "Partecipazione", "label": "Affluenza", "tipo": "quota", "num": ["VOTANTI"],
+            "den": ["ELETTORI"], "colore": "#4b4b8f"}]
+    for c in order:
+        ind.append({"id": code[c], "gruppo": "Candidati · % sui validi", "label": lab(c), "tipo": "quota",
+                    "num": [code[c]], "den": ["VALIDI"], "colore": col(c)[1]})
+    if distacco:
+        a, b, pa, pb = distacco
+        ind.append({"id": "DIST", "gruppo": "Distacchi", "label": f"{nome_pers(a)} − {nome_pers(b)}", "tipo": "distacco",
+                    "num": [code[a]], "num2": [code[b]], "den": ["VALIDI"], "pos": pa, "neg": pb,
+                    "nota": "Punti percentuali sui voti validi."})
+    return {"id": eid, "titolo": titolo, "data": data, "descrizione": descr,
+            "fonte": "Comune di Milano, open data elettorali", "geografia": "2022", "nota_geo": nota,
+            "colonne": cols, "voti": rows, "indicatori": ind, "predefinito": code[pred or order[0]],
+            "barre": {"titolo": "Voti ai candidati", "den": "VALIDI", "unita": "validi",
+                      "voci": [{"k": code[c], "nome": nome_pers(c.split()[0]) + (f" ({col(c)[0]})" if col(c)[0] else ""),
+                                "colore": col(c)[1]} for c in order]}}
+
+
+def regionali2023_presidente():
+    return candidati("Regionali2023_Presidente.csv", "regionali2023_presidente", "Regionali 2023 · Presidente",
+                     "2023-02-12", "Regionali Lombardia 12-13 febbraio 2023, voti ai candidati presidente", "Fontana Attilio",
+                     {"Fontana Attilio": ("Cdx", "#1d4e9e"), "Majorino Pierfrancesco": ("Csx", "#c62828"),
+                      "Brichetto Arnaboldi Letizia M.": ("Terzo polo", "#16a3b5"), "Ghidorzi Mara": ("Up", "#9b1c22")},
+                     nota="Sezioni e sedi del 2023 coincidono con quelle del 2022.",
+                     distacco=("Majorino Pierfrancesco", "Fontana Attilio", "Majorino", "Fontana"))
+
+
+def senato2022_uni():
+    return candidati("Senato2022_uni_C3.csv", "senato2022_uni_c3", "Politiche 2022 · Senato U03 (candidati)",
+                     "2022-09-25", "Senato, collegio uninominale Lombardia U03 (Milano), voti ai candidati",
+                     "MISIANI ANTONIO",
+                     {"MISIANI ANTONIO": ("Csx", "#c62828"), "CANTU' MARIA CRISTINA": ("Cdx", "#1d4e9e"),
+                      "SCALFAROTTO IVAN": ("Az-Iv", "#16a3b5"), "CASALINO EUGENIO": ("M5S", "#e3a608")},
+                     nota="Copre solo le sezioni del collegio Senato U03: le altre 180 sezioni di Milano (collegio U04) non sono nel file.",
+                     distacco=("MISIANI ANTONIO", "CANTU' MARIA CRISTINA", "Misiani", "Cantù"))
+
+
+def camera2022_uni_c7():
+    return candidati("Camera2022_uni_C7.csv", "camera2022_uni_c7", "Politiche 2022 · Camera U07 (candidati)",
+                     "2022-09-25", "Camera, collegio uninominale Lombardia 1 U07 (Milano nord-est), voti ai candidati",
+                     "GENTILE FRANCESCA",
+                     {"TABACCI BRUNO": ("Csx", "#c62828"), "MANDELLI ANDREA": ("Cdx", "#1d4e9e"),
+                      "CAMPIOTTI FILIPPO": ("Az-Iv", "#16a3b5"), "NUNGA LODI DENIS": ("M5S", "#e3a608")},
+                     nota="Copre solo le 406 sezioni del collegio Camera U07: per U08 e U09 non ho i file.",
+                     distacco=("TABACCI BRUNO", "MANDELLI ANDREA", "Tabacci", "Mandelli"))
+
+
+def europee2024_pref_fdi():
+    v = pd.read_csv(os.path.join(SRC, "Europee2024_Pref_FDI.csv"), sep=";")
+    assert not v.Sezione.duplicated().any()
+    cand = list(v.columns[10:])
+    code = {c: "E24_" + re.sub(r"[^A-Z]", "", c.split()[0].upper())[:10] for c in cand}
+    assert len(set(code.values())) == len(cand)
+    v["TOT"] = v[cand].sum(axis=1)
+    cols = ["TOT"] + [code[c] for c in cand]
+    rows = {str(int(r.Sezione)): [int(r.TOT)] + [int(r[c]) for c in cand] for _, r in v.iterrows()}
+    order = v[cand].sum().sort_values(ascending=False).index
+    ind = [{"id": "TOT_N", "gruppo": "Totale FdI", "label": "Totale preferenze FdI (voti)", "tipo": "conteggio",
+            "num": ["TOT"], "colore": "#1d4e9e"}]
+    for c in order:
+        ind.append({"id": code[c] + "_Q", "gruppo": "Candidati · quota sulle preferenze FdI", "label": nome_pers(c),
+                    "tipo": "quota", "num": [code[c]], "den": ["TOT"], "colore": "#1d4e9e"})
+    for c in order:
+        ind.append({"id": code[c] + "_N", "gruppo": "Candidati · preferenze (voti)", "label": nome_pers(c),
+                    "tipo": "conteggio", "num": [code[c]], "colore": "#1d4e9e"})
+    return {"id": "europee2024_pref_fdi", "titolo": "Europee 2024 · Preferenze FdI", "data": "2024-06-08",
+            "descrizione": "Europee 8-9 giugno 2024, circoscrizione Nord-Ovest, preferenze ai candidati di Fratelli d'Italia",
+            "fonte": "Comune di Milano, open data elettorali", "geografia": "2022",
+            "nota_geo": "Stradario 2024: il 99,4% dei civici resta nella stessa sezione e il 99,9% nella stessa sede; i voti sono attribuiti per numero di sezione.",
+            "colonne": cols, "voti": rows, "indicatori": ind, "predefinito": code[order[0]] + "_Q",
+            "barre": {"titolo": "Preferenze ai candidati FdI", "den": "TOT", "unita": "preferenze", "max": 12,
+                      "voci": [{"k": code[c], "nome": nome_pers(c), "colore": "#1d4e9e" if i == 0 else "#8fa9d4"}
+                               for i, c in enumerate(order)]}}
+
+
 catalogo = []
-for build in (camera2022, regionali2023_pref_fdi):
+for build in (camera2022, regionali2023_pref_fdi, regionali2023_presidente, europee2024_pref_fdi, senato2022_uni, camera2022_uni_c7):
     e = build()
     n = save(f"elezioni/{e['id']}.json", e)
     catalogo.append({k: e[k] for k in ("id", "titolo", "data", "descrizione")})

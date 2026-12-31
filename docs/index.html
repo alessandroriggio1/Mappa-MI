@@ -64,11 +64,12 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .big{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
 .big b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .bars{margin-top:12px;display:flex;flex-direction:column;gap:5px}
-.bar{display:grid;grid-template-columns:128px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:118px 1fr 44px 48px;gap:8px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
 .bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar .tr{height:10px;background:var(--soft);border-radius:3px;overflow:hidden}
 .bar .tr i{display:block;height:100%;border-radius:3px}
 .bar .v{text-align:right}
+.bar .n{text-align:right;color:var(--mute)}
 .bar.sel .nm{font-weight:700}
 .foot{font-size:11.5px;color:var(--mute);line-height:1.5}
 /* mappa */
@@ -368,9 +369,9 @@ function detail(){
   <div class="sub">Milano: ${fmtVal(ind,cityValue(e,ind))}${rk?` · ${rk}ª su ${RANK.n} ${isSez?'sezioni':'sedi'}`:''}</div></div>`;
   const B=e.barre;if(B&&a[B.den]){
     const D=a[B.den],L=B.voci.map(l=>({...l,v:a[l.k],p:a[l.k]/D*100})).sort((x,y)=>y.v-x.v).slice(0,B.max||99),mx=L[0].p||1;
-    h+=`<p class="lab" style="margin-top:14px">${esc(B.titolo)} · ${nf0.format(D)} ${esc(B.unita||'')}</p><div class="bars">${L.map(l=>`<div class="bar ${ind.num&&ind.num.length===1&&ind.num[0]===l.k?'sel':''}" title="${nf0.format(l.v)} voti"><span class="nm">${esc(l.nome)}</span><span class="tr"><i style="width:${l.p/mx*100}%;background:${l.colore}"></i></span><span class="v">${f1(l.p)}</span></div>`).join('')}</div>${B.max&&B.voci.length>B.max?`<p class="note">Primi ${B.max} candidati su ${B.voci.length}; valori in % sul totale.</p>`:''}`;
+    h+=`<p class="lab" style="margin-top:14px">${esc(B.titolo)} · ${nf0.format(D)} ${esc(B.unita||'')}</p><div class="bars">${L.map(l=>`<div class="bar ${ind.num&&ind.num.length===1&&ind.num[0]===l.k?'sel':''}" title="${nf0.format(l.v)} voti"><span class="nm">${esc(l.nome)}</span><span class="tr"><i style="width:${l.p/mx*100}%;background:${l.colore}"></i></span><span class="v">${f1(l.p)}%</span><span class="n">${nf0.format(l.v)}</span></div>`).join('')}</div>${B.max&&B.voci.length>B.max?`<p class="note">Primi ${B.max} candidati su ${B.voci.length}; % sul totale e voti assoluti.</p>`:''}`;
     const co=e.indicatori.filter(i=>i.gruppo==='Coalizioni');
-    if(co.length)h+=`<p class="lab" style="margin-top:14px">Coalizioni</p><div class="bars">${co.map(i=>{const p=valueOf(e,i,sezs);return `<div class="bar"><span class="nm">${esc(i.label)}</span><span class="tr"><i style="width:${p}%;background:${i.colore}"></i></span><span class="v">${f1(p)}</span></div>`}).join('')}</div>`}
+    if(co.length)h+=`<p class="lab" style="margin-top:14px">Coalizioni</p><div class="bars">${co.map(i=>{const p=valueOf(e,i,sezs);const n=i.num.reduce((t,k)=>t+(a[k]||0),0);return `<div class="bar"><span class="nm">${esc(i.label)}</span><span class="tr"><i style="width:${p}%;background:${i.colore}"></i></span><span class="v">${f1(p)}%</span><span class="n">${nf0.format(n)}</span></div>`}).join('')}</div>`}
   if(sezs.some(s=>!TER.sezioni[s].poly))h+=`<p class="note">* Seggio speciale (ospedale, carcere…): non ha territorio sulla mappa, ma i suoi voti sono sommati alla sede.</p>`;
   box.innerHTML=h;bindDet()}
 function bindDet(){
