@@ -360,7 +360,7 @@ function detail(){
   const v=valueOf(e,ind,sezs),uid=isSez?S.sel.sez:S.sel.sede,rk=(S.lv==='sede')===!isSez?RANK.get(uid):null;
   let h=`<p class="lab">${isSez?'Sezione elettorale':'Sede di votazione'}</p>
   <div class="dh">${isSez?'Sezione '+S.sel.sez:esc(title(sd.nome))}</div>
-  <div class="sub">${isSez?esc(title(sd.nome))+' · ':''}Municipio ${muni} · Collegio Camera ${cam} · Senato ${sen}</div>
+  <div class="sub">${isSez?esc(title(sd.nome))+' · ':''}Municipio ${muni} · Collegio Camera ${cam}</div>
   <div class="chips">${isSez?`<button class="chip" data-sede="${S.sel.sede}">← Tutta la sede (${sd.sezioni.length} sezioni)</button>`:''}${sd.sezioni.map(s=>`<button class="chip ${isSez&&s===S.sel.sez?'on':''}" data-sez="${s}" title="${TER.sezioni[s].poly?'':'Seggio speciale, senza territorio'}">${s}${TER.sezioni[s].poly?'':'*'}</button>`).join('')}</div>`;
   if(S.sel.addr)h+=`<p class="note">📍 ${esc(S.sel.addr)}</p>`;
   if(!has){box.innerHTML=h+`<p class="note">Nessun dato per questa elezione.</p>`;bindDet();return}

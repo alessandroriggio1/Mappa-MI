@@ -322,7 +322,7 @@ def europee2024_pref_fdi():
 
 
 catalogo = []
-for build in (camera2022, regionali2023_pref_fdi, regionali2023_presidente, europee2024_pref_fdi, senato2022_uni, camera2022_uni_c7):
+for build in (camera2022, regionali2023_pref_fdi, regionali2023_presidente, europee2024_pref_fdi, camera2022_uni_c7):
     e = build()
     n = save(f"elezioni/{e['id']}.json", e)
     catalogo.append({k: e[k] for k in ("id", "titolo", "data", "descrizione")})
